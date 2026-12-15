@@ -1,5 +1,8 @@
 # D2C Subscription Box Unit Economics, Retention & Discount Cannibalization Simulator
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://d2c-unit-economics-si-f6kfgmc8hdajwdt94fep7y.streamlit.app/)
+**Live Demo:** https://d2c-unit-economics-si-f6kfgmc8hdajwdt94fep7y.streamlit.app/
+
 An interactive **CFO & Growth Analytics** application built with Python, Streamlit, Plotly, and Pandas to diagnose customer acquisition efficiency, cohort retention decay, and promotional discount cannibalization across 10,000 D2C subscription box customers.
 
 ---
