@@ -1,4 +1,4 @@
-"""Streamlit CFO & Growth Cockpit for D2C Subscription Box Unit Economics."""
+"""D2C Unit Economics & Retention — Streamlit Analytics Application."""
 
 from __future__ import annotations
 
@@ -21,37 +21,176 @@ from src.data_generator import generate_d2c_data
 DATA_DIR = Path(__file__).parent / "data"
 
 st.set_page_config(
-    page_title="D2C Unit Economics & Retention Cockpit",
-    page_icon="📦",
+    page_title="D2C Unit Economics",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Subtle executive card styling matching .streamlit/config.toml dark slate palette
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
-    div[data-testid="stMetric"] {
-        background-color: #111827;
-        border: 1px solid #1F2937;
-        border-radius: 10px;
-        padding: 14px 18px;
+    .stApp {
+        background-color: #FFFFFF;
+        color: #111827;
     }
-    .guide-card {
-        background-color: #111827;
-        border: 1px solid #1F2937;
-        border-left: 4px solid #38BDF8;
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2.5rem;
+        max-width: 1200px;
+    }
+    section[data-testid="stSidebar"] {
+        background-color: #F9FAFB;
+        border-right: 1px solid #E5E7EB;
+    }
+    .app-header {
+        margin-bottom: 1.25rem;
+    }
+    .app-header h1 {
+        font-size: 1.65rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: #111827;
+        margin: 0 0 0.25rem 0;
+        line-height: 1.25;
+    }
+    .app-header p {
+        font-size: 0.925rem;
+        color: #6B7280;
+        margin: 0;
+        line-height: 1.45;
+    }
+    div[data-testid="stMetric"] {
+        background-color: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 8px;
+        padding: 14px 16px;
+        font-variant-numeric: tabular-nums;
+    }
+    div[data-testid="stMetricLabel"] p {
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: #6B7280;
+    }
+    div[data-testid="stMetricValue"] {
+        font-size: 1.45rem;
+        font-weight: 600;
+        color: #111827;
+        font-variant-numeric: tabular-nums;
+    }
+    div[data-testid="stMetricDelta"] {
+        font-size: 0.78rem;
+        font-variant-numeric: tabular-nums;
+    }
+    /* Crisp underline-tab navigation via horizontal st.radio */
+    div[data-testid="stRadio"] > div[role="radiogroup"] {
+        display: flex;
+        flex-direction: row;
+        gap: 1.5rem;
+        border-bottom: 1px solid #E5E7EB;
+        padding-bottom: 0;
+        margin-top: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label {
+        background: transparent !important;
+        border: none !important;
+        border-bottom: 2px solid transparent !important;
+        border-radius: 0 !important;
+        padding: 0.55rem 0.15rem !important;
+        margin: 0 !important;
+        cursor: pointer;
+        transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {
+        display: none !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label p {
+        font-size: 0.9rem !important;
+        font-weight: 500 !important;
+        color: #6B7280 !important;
+        margin: 0 !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label:hover p {
+        color: #111827 !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {
+        border-bottom: 2px solid #2563EB !important;
+    }
+    div[data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) p {
+        color: #2563EB !important;
+        font-weight: 600 !important;
+    }
+    .section-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #111827;
+        margin: 0.5rem 0 0.75rem 0;
+        letter-spacing: -0.01em;
+    }
+    .note-card {
+        background-color: #FFFFFF;
+        border: 1px solid #E5E7EB;
         border-radius: 8px;
         padding: 16px 20px;
         margin-bottom: 12px;
     }
-    .guide-card h4 { margin: 0 0 6px 0; color: #38BDF8; font-size: 1.05rem; }
-    .guide-card p { margin: 0; color: #E2E8F0; line-height: 1.5; font-size: 0.95rem; }
+    .note-card h4 {
+        margin: 0 0 6px 0;
+        color: #111827;
+        font-size: 0.98rem;
+        font-weight: 600;
+    }
+    .note-card p {
+        margin: 0;
+        color: #4B5563;
+        line-height: 1.55;
+        font-size: 0.9rem;
+    }
+    hr.hairline {
+        border: none;
+        border-top: 1px solid #E5E7EB;
+        margin: 1.25rem 0;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+
+def style_chart(fig: go.Figure, title: str, yaxis_title: str = "", height: int = 360) -> go.Figure:
+    """Apply restrained light-minimalist styling to Plotly figures."""
+    fig.update_layout(
+        title=dict(text=title, font=dict(size=14, color="#111827"), x=0, xanchor="left"),
+        template="plotly_white",
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(color="#111827", family="sans-serif", size=12),
+        xaxis=dict(
+            showgrid=False,
+            linecolor="#E5E7EB",
+            tickfont=dict(color="#6B7280"),
+            title_font=dict(color="#4B5563"),
+        ),
+        yaxis=dict(
+            gridcolor="#F3F4F6",
+            zerolinecolor="#E5E7EB",
+            tickfont=dict(color="#6B7280"),
+            title_font=dict(color="#4B5563"),
+            title=yaxis_title,
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="right",
+            x=1,
+            font=dict(size=11, color="#4B5563"),
+            title_text="",
+        ),
+        height=height,
+        margin=dict(t=52, b=32, l=16, r=16),
+    )
+    return fig
 
 
 @st.cache_data
@@ -66,7 +205,7 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
 customers_df, orders_df = load_data()
 
 # Sidebar Filters
-st.sidebar.title("Cockpit Filters")
+st.sidebar.markdown("### Filters")
 all_channels = sorted(customers_df["channel"].unique().tolist())
 all_promos = ["No_Promo", "15pct_Off", "30pct_Off"]
 available_promos = [p for p in all_promos if p in customers_df["promo_tier"].unique()]
@@ -84,7 +223,7 @@ selected_promos = st.sidebar.multiselect(
 
 st.sidebar.markdown("---")
 st.sidebar.caption(
-    "Dataset: 10,000 D2C box subscribers across 12 cohorts (2025-01 to 2025-12), "
+    "10,000 D2C subscribers across 12 monthly cohorts (2025-01 to 2025-12), "
     "tracked Month 0 to Month 11."
 )
 
@@ -109,13 +248,18 @@ scorecard_df = compute_channel_scorecard(cust_f, ords_f)
 cannibal_df = compute_discount_cannibalization(cust_f, ords_f)
 retention_matrix = compute_cohort_retention_matrix(cust_f, ords_f)
 
-# Header & Top KPIs
-st.title("D2C Subscription Box Unit Economics & Retention Cockpit")
-st.caption(
-    "CFO & Growth Analytics — Separating profitable organic/search acquisition from "
-    "discount-cannibalized vanity revenue."
+# Header
+st.markdown(
+    """
+    <div class="app-header">
+        <h1>D2C Unit Economics &amp; Retention</h1>
+        <p>Channel contribution margin, cohort retention decay, and promotional discount impact across 10,000 subscribers.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
+# Top KPI Row
 total_customers = int(len(cust_f))
 total_spend = float(cust_f["cac"].sum())
 blended_cac = total_spend / max(total_customers, 1)
@@ -133,85 +277,80 @@ total_discount_given = float(ords_f["discount_given"].sum())
 
 k1, k2, k3, k4, k5 = st.columns(5)
 k1.metric("Acquired Customers", f"{total_customers:,}")
-k2.metric("Blended 12M LTV:CAC", f"{blended_ltv_cac:.2f}x", delta="Target >= 3.0x")
-k3.metric("Blended CAC Payback", f"{weighted_payback:.1f} mo", delta="Target < 4.0 mo")
+k2.metric("Blended 12M LTV:CAC", f"{blended_ltv_cac:.2f}x", delta="Target >= 3.0x", delta_color="off")
+k3.metric("Blended CAC Payback", f"{weighted_payback:.1f} mo", delta="Target < 4.0 mo", delta_color="off")
 k4.metric("Observed Net Profit", f"${observed_net_profit:,.0f}")
-k5.metric("Discounts Given Away", f"${total_discount_given:,.0f}")
+k5.metric("Discounts Given", f"${total_discount_given:,.0f}")
 
-st.markdown("---")
-
-tab1, tab2, tab3, tab4 = st.tabs(
-    [
-        "Channel Unit Economics & LTV:CAC",
-        "Cohort Retention Triangle",
-        "Discount Cannibalization & Profit Simulator",
-        "Plain-English BA Guide",
-    ]
+# Top Horizontal Navigation
+VIEWS = ["Unit Economics", "Cohorts", "Profit Simulator", "Notes"]
+active_view = st.radio(
+    "Navigation",
+    options=VIEWS,
+    horizontal=True,
+    label_visibility="collapsed",
 )
 
 # ------------------------------------------------------------------
-# TAB 1: Channel Unit Economics & LTV:CAC
+# VIEW 1: Unit Economics
 # ------------------------------------------------------------------
-with tab1:
+if active_view == "Unit Economics":
     c_left, c_right = st.columns(2)
 
     with c_left:
-        fig_ltv = px.bar(
-            scorecard_df,
-            x="Channel",
-            y="LTV:CAC",
-            color="LTV:CAC",
-            color_continuous_scale=["#F43F5E", "#F59E0B", "#10B981"],
-            text=scorecard_df["LTV:CAC"].map(lambda v: f"{v:.2f}x"),
-            title="12-Month LTV:CAC Ratio by Channel",
+        ltv_colors = ["#2563EB" if v >= 3.0 else "#94A3B8" for v in scorecard_df["LTV:CAC"]]
+        fig_ltv = go.Figure(
+            go.Bar(
+                x=scorecard_df["Channel"],
+                y=scorecard_df["LTV:CAC"],
+                marker_color=ltv_colors,
+                text=scorecard_df["LTV:CAC"].map(lambda v: f"{v:.2f}x"),
+                textposition="outside",
+                textfont=dict(color="#111827", size=11),
+            )
         )
         fig_ltv.add_hline(
             y=3.0,
             line_dash="dash",
-            line_color="#38BDF8",
-            annotation_text="3.0x Healthy SaaS/D2C Benchmark",
+            line_color="#1F2937",
+            line_width=1.2,
+            annotation_text="3.0x Benchmark",
             annotation_position="top right",
+            annotation_font=dict(color="#4B5563", size=11),
         )
-        fig_ltv.update_traces(textposition="outside")
-        fig_ltv.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="#0B1120",
-            plot_bgcolor="#111827",
-            coloraxis_showscale=False,
-            yaxis_title="LTV : CAC Multiple",
-            margin=dict(t=50, b=30, l=20, r=20),
-        )
+        style_chart(fig_ltv, "12-Month LTV:CAC Ratio by Channel", yaxis_title="LTV : CAC Multiple")
+        fig_ltv.update_layout(showlegend=False, yaxis_range=[0, max(scorecard_df["LTV:CAC"].max() * 1.18, 3.6)])
         st.plotly_chart(fig_ltv, use_container_width=True)
 
     with c_right:
-        fig_pb = px.bar(
-            scorecard_df,
-            x="Channel",
-            y="Payback Period (Months)",
-            color="Payback Period (Months)",
-            color_continuous_scale=["#10B981", "#F59E0B", "#F43F5E"],
-            text=scorecard_df["Payback Period (Months)"].map(lambda v: f"{v:.1f} mo"),
-            title="CAC Payback Period (Months) by Channel",
+        pb_colors = ["#2563EB" if v <= 4.0 else "#94A3B8" for v in scorecard_df["Payback Period (Months)"]]
+        fig_pb = go.Figure(
+            go.Bar(
+                x=scorecard_df["Channel"],
+                y=scorecard_df["Payback Period (Months)"],
+                marker_color=pb_colors,
+                text=scorecard_df["Payback Period (Months)"].map(lambda v: f"{v:.1f} mo"),
+                textposition="outside",
+                textfont=dict(color="#111827", size=11),
+            )
         )
         fig_pb.add_hline(
             y=4.0,
             line_dash="dash",
-            line_color="#38BDF8",
-            annotation_text="4.0-Month Working-Capital Cap",
+            line_color="#1F2937",
+            line_width=1.2,
+            annotation_text="4.0-Month Cap",
             annotation_position="top right",
+            annotation_font=dict(color="#4B5563", size=11),
         )
-        fig_pb.update_traces(textposition="outside")
+        style_chart(fig_pb, "CAC Payback Period (Months) by Channel", yaxis_title="Months to Recover CAC")
         fig_pb.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="#0B1120",
-            plot_bgcolor="#111827",
-            coloraxis_showscale=False,
-            yaxis_title="Months to Recover CAC",
-            margin=dict(t=50, b=30, l=20, r=20),
+            showlegend=False,
+            yaxis_range=[0, max(scorecard_df["Payback Period (Months)"].max() * 1.18, 4.8)],
         )
         st.plotly_chart(fig_pb, use_container_width=True)
 
-    st.subheader("Channel Unit Economics Scorecard")
+    st.markdown('<div class="section-title">Channel Scorecard</div>', unsafe_allow_html=True)
     display_cols = [
         "Channel",
         "Customers",
@@ -245,10 +384,13 @@ with tab1:
     )
 
 # ------------------------------------------------------------------
-# TAB 2: Cohort Retention Triangle
+# VIEW 2: Cohorts
 # ------------------------------------------------------------------
-with tab2:
-    st.subheader("Monthly Cohort Retention Triangle (% Active Subscribers)")
+elif active_view == "Cohorts":
+    st.markdown(
+        '<div class="section-title">Monthly Cohort Retention (% Active Subscribers)</div>',
+        unsafe_allow_html=True,
+    )
     z_vals = retention_matrix.to_numpy(dtype=float)
     text_vals = np.where(
         np.isnan(z_vals),
@@ -263,22 +405,18 @@ with tab2:
             y=retention_matrix.index.tolist(),
             text=text_vals,
             texttemplate="%{text}",
-            textfont={"size": 11},
-            colorscale="Blues",
+            textfont={"size": 11, "color": "#111827"},
+            colorscale=[[0.0, "#F9FAFB"], [0.5, "#DBEAFE"], [1.0, "#60A5FA"]],
             zmin=0,
             zmax=100,
             hoverongaps=False,
-            colorbar=dict(title="Retention %"),
+            colorbar=dict(title="Retention %", tickfont=dict(color="#4B5563")),
         )
     )
+    style_chart(fig_heat, "Cohort Retention Triangle (M0 to M11)", yaxis_title="Acquisition Cohort", height=420)
     fig_heat.update_layout(
-        template="plotly_dark",
-        paper_bgcolor="#0B1120",
-        plot_bgcolor="#111827",
-        yaxis=dict(autorange="reversed", title="Acquisition Cohort"),
-        xaxis=dict(title="Subscription Month (M0 = Acquisition)"),
-        height=440,
-        margin=dict(t=30, b=40, l=20, r=20),
+        yaxis=dict(autorange="reversed", title="Acquisition Cohort", showgrid=False),
+        xaxis=dict(title="Subscription Month (M0 = Acquisition)", showgrid=False),
     )
     st.plotly_chart(fig_heat, use_container_width=True)
 
@@ -291,19 +429,15 @@ with tab2:
             y="retention_pct",
             color="channel",
             markers=True,
-            title="Retention Curve by Acquisition Channel",
+            color_discrete_sequence=["#2563EB", "#1F2937", "#64748B", "#94A3B8"],
             labels={
                 "month_number": "Month Number",
                 "retention_pct": "Active Retention (%)",
                 "channel": "Channel",
             },
         )
-        fig_ch_curve.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="#0B1120",
-            plot_bgcolor="#111827",
-            yaxis=dict(range=[0, 105]),
-        )
+        style_chart(fig_ch_curve, "Retention Curve by Acquisition Channel", yaxis_title="Active Retention (%)")
+        fig_ch_curve.update_layout(yaxis=dict(range=[0, 105], gridcolor="#F3F4F6"))
         st.plotly_chart(fig_ch_curve, use_container_width=True)
 
     with r_right:
@@ -314,31 +448,29 @@ with tab2:
             y="retention_pct",
             color="promo_tier",
             markers=True,
-            title="Retention Curve by Promo Tier (The Month-1 Promo Cliff)",
             labels={
                 "month_number": "Month Number",
                 "retention_pct": "Active Retention (%)",
                 "promo_tier": "Promo Tier",
             },
             color_discrete_map={
-                "No_Promo": "#10B981",
-                "15pct_Off": "#38BDF8",
-                "30pct_Off": "#F43F5E",
+                "No_Promo": "#2563EB",
+                "15pct_Off": "#64748B",
+                "30pct_Off": "#DC2626",
             },
         )
-        fig_pt_curve.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="#0B1120",
-            plot_bgcolor="#111827",
-            yaxis=dict(range=[0, 105]),
-        )
+        style_chart(fig_pt_curve, "Retention Curve by Promo Tier (Month-1 Drop)", yaxis_title="Active Retention (%)")
+        fig_pt_curve.update_layout(yaxis=dict(range=[0, 105], gridcolor="#F3F4F6"))
         st.plotly_chart(fig_pt_curve, use_container_width=True)
 
 # ------------------------------------------------------------------
-# TAB 3: Discount Cannibalization & Profit Simulator
+# VIEW 3: Profit Simulator
 # ------------------------------------------------------------------
-with tab3:
-    st.subheader("Discount Cannibalization: Vanity Gross Revenue vs. Contribution Margin")
+elif active_view == "Profit Simulator":
+    st.markdown(
+        '<div class="section-title">Promotional Discount Impact: Gross Revenue vs. Contribution Margin</div>',
+        unsafe_allow_html=True,
+    )
     if not cannibal_df.empty:
         can_long = cannibal_df.melt(
             id_vars=["Promo Tier"],
@@ -352,15 +484,9 @@ with tab3:
             y="Dollars",
             color="Metric",
             barmode="group",
-            title="Why 30% Off Looks Good on Top-Line Revenue but Destroys Net Margin",
-            color_discrete_sequence=["#64748B", "#38BDF8", "#10B981"],
+            color_discrete_sequence=["#94A3B8", "#1F2937", "#2563EB"],
         )
-        fig_can.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="#0B1120",
-            plot_bgcolor="#111827",
-            yaxis_title="USD ($)",
-        )
+        style_chart(fig_can, "Gross Revenue vs. Contribution Margin by Promo Tier", yaxis_title="USD ($)")
         st.plotly_chart(fig_can, use_container_width=True)
 
         st.dataframe(
@@ -392,8 +518,8 @@ with tab3:
             hide_index=True,
         )
 
-    st.markdown("---")
-    st.subheader("Interactive CFO Growth & Margin Simulator")
+    st.markdown('<hr class="hairline">', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">Channel Mix & Margin Simulator</div>', unsafe_allow_html=True)
     s1, s2, s3 = st.columns(3)
     budget_shift = s1.slider(
         "Shift Budget from <3.0x LTV:CAC Channels (%)",
@@ -431,7 +557,7 @@ with tab3:
         f"${sim['projected_net_profit']:,.0f}",
         delta=f"+${sim['net_profit_delta']:,.0f} ({sim['net_profit_lift_pct']:+.1f}%)",
     )
-    m3.metric("Baseline Gross (Vanity) Rev", f"${sim['baseline_gross_revenue']:,.0f}")
+    m3.metric("Baseline Gross Revenue", f"${sim['baseline_gross_revenue']:,.0f}")
     m4.metric("Projected Gross Revenue", f"${sim['projected_gross_revenue']:,.0f}")
 
     w_left, w_right = st.columns([3, 2])
@@ -446,26 +572,22 @@ with tab3:
                 y=[s["Amount"] for s in steps],
                 text=[f"${s['Amount']:+,.0f}" if s["Type"] == "delta" else f"${s['Amount']:,.0f}" for s in steps],
                 textposition="outside",
-                increasing={"marker": {"color": "#10B981"}},
-                decreasing={"marker": {"color": "#F43F5E"}},
-                totals={"marker": {"color": "#38BDF8"}},
+                textfont=dict(color="#111827", size=11),
+                increasing={"marker": {"color": "#059669"}},
+                decreasing={"marker": {"color": "#DC2626"}},
+                totals={"marker": {"color": "#1F2937"}},
+                connector={"line": {"color": "#E5E7EB", "width": 1}},
             )
         )
-        fig_wf.update_layout(
-            title="Net Profit Bridge: Baseline to Optimized Growth Plan",
-            template="plotly_dark",
-            paper_bgcolor="#0B1120",
-            plot_bgcolor="#111827",
-            yaxis_title="USD ($)",
-            showlegend=False,
-        )
+        style_chart(fig_wf, "Net Profit Bridge: Baseline to Projected Plan", yaxis_title="USD ($)", height=380)
+        fig_wf.update_layout(showlegend=False)
         st.plotly_chart(fig_wf, use_container_width=True)
 
     with w_right:
         comp_df = pd.DataFrame(
             {
-                "Scenario": ["Baseline", "Baseline", "Optimized Plan", "Optimized Plan"],
-                "Metric": ["Vanity Gross Revenue", "Net Profit", "Vanity Gross Revenue", "Net Profit"],
+                "Scenario": ["Baseline", "Baseline", "Projected Plan", "Projected Plan"],
+                "Metric": ["Gross Revenue", "Net Profit", "Gross Revenue", "Net Profit"],
                 "USD": [
                     sim["baseline_gross_revenue"],
                     sim["baseline_net_profit"],
@@ -480,49 +602,43 @@ with tab3:
             y="USD",
             color="Metric",
             barmode="group",
-            title="Vanity Revenue vs. True Net Profit",
             color_discrete_map={
-                "Vanity Gross Revenue": "#64748B",
-                "Net Profit": "#10B981",
+                "Gross Revenue": "#94A3B8",
+                "Net Profit": "#2563EB",
             },
         )
-        fig_comp.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="#0B1120",
-            plot_bgcolor="#111827",
-            yaxis_title="USD ($)",
-        )
+        style_chart(fig_comp, "Gross Revenue vs. Net Profit", yaxis_title="USD ($)", height=380)
         st.plotly_chart(fig_comp, use_container_width=True)
 
 # ------------------------------------------------------------------
-# TAB 4: Plain-English BA Guide
+# VIEW 4: Notes
 # ------------------------------------------------------------------
-with tab4:
-    st.subheader("Plain-English Business Analytics Glossary")
+elif active_view == "Notes":
+    st.markdown('<div class="section-title">Metric Definitions &amp; Methodology</div>', unsafe_allow_html=True)
     guides = [
         (
-            "Lifetime Value (12M LTV — Contribution Margin)",
-            "LTV measures the total net profit dollars an average customer generates after product cost (COGS), discounts, and shipping over their first 12 months. Measuring LTV on contribution margin—rather than gross revenue—prevents overvaluing high-volume, low-margin shoppers.",
+            "12-Month Lifetime Value (LTV — Contribution Margin)",
+            "Total contribution margin generated per acquired subscriber across Months 0 through 11 after subtracting discounts, product COGS, and shipping costs. Calculating LTV on contribution margin rather than gross revenue avoids overvaluing high-discount orders.",
         ),
         (
             "Customer Acquisition Cost (CAC)",
-            "CAC is the total sales and marketing spend required to win one paying subscriber, calculated as channel ad spend divided by newly acquired customers. Lowering CAC or shifting spend to higher-intent channels directly improves capital efficiency.",
+            "Total acquisition spend divided by newly acquired subscribers in a channel. Shifting budget away from sub-3.0x LTV:CAC channels toward higher-intent acquisition improves capital efficiency, subject to diminishing marginal returns.",
         ),
         (
             "CAC Payback Period (Months)",
-            "Payback Period tells you how many months it takes for a customer's cumulative contribution margin to repay their upfront acquisition cost. In D2C subscriptions, a payback under 4 months keeps cash flow healthy and reduces financing risk.",
+            "Months required for cumulative contribution margin to recover upfront acquisition spend, computed via linear interpolation across monthly cash contribution. Keeping payback under 4.0 months limits working-capital strain.",
         ),
         (
-            "Contribution Margin (CM)",
-            "Contribution Margin is the money left over from each box after subtracting discounts, product COGS, and shipping costs—before marketing overhead. It represents the true cash generated per order to pay back CAC and fund fixed company costs.",
+            "Right-Censoring Adjustment",
+            "Newer cohorts (such as 2025-10 through 2025-12) have fewer observed months than January 2025. For each tenure month m (0..11), monthly contribution margin and active counts are divided only by eligible subscribers whose cohort has elapsed at least m months.",
         ),
         (
-            "Discount Cannibalization",
-            "Discount cannibalization occurs when steep promotions (like 30% off) inflate short-term gross revenue while attracting bargain hunters who churn immediately at Month 1. Instead of growing profit, deep discounts eat into margin and train customers to wait for deals.",
+            "Promotional Discount Erosion",
+            "Steep Month-0 discounts (such as 30% off) lift initial gross revenue while compressing unit margin and attracting price-sensitive buyers who churn heavily at Month 1, resulting in LTV:CAC below 1.0x.",
         ),
     ]
     for title, body in guides:
         st.markdown(
-            f'<div class="guide-card"><h4>{title}</h4><p>{body}</p></div>',
+            f'<div class="note-card"><h4>{title}</h4><p>{body}</p></div>',
             unsafe_allow_html=True,
         )
